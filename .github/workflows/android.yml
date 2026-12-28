@@ -15,11 +15,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
       - name: Install SDK packages
         run: |
           yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;30.0.16248370" "cmake;3.31.6" || sdkmanager --list | grep -E "platforms;android-3[567]" | head
+          yes | sdkmanager --licenses >/dev/null 2>&1; sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;30.0.16248370" "cmake;3.31.6" || sdkmanager --list | grep -E "platforms;android-3[567]" | head
       - name: Build debug APKs
         run: ./gradlew :Hyper_Launcher_v3:assembleFullDebug --stacktrace
       - name: Collect armeabi-v7a APK
