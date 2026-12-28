@@ -20,11 +20,10 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$PATH"
           ls "$ANDROID_HOME/cmdline-tools" || true
           yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370" "cmake;3.31.6"
+          sdkmanager --list | grep -E "platforms;android-3[67]" | tail -20; sdkmanager "platforms;android-37.1" "build-tools;37.0.0" "ndk;30.0.16248370" "cmake;3.31.6" || sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;30.0.16248370" "cmake;3.31.6"
       - name: Build debug APKs
         run: |
           chmod +x gradlew
-          grep -rl 'compileSdk 37\|compileSdkVersion 37\|targetSdk 37\|targetSdkVersion 38\|release(37)' --include='build.gradle' --include='build.gradle.kts' . | xargs -r sed -i 's/compileSdk 37/compileSdk 36/g; s/compileSdkVersion 37/compileSdkVersion 36/g; s/targetSdk 37/targetSdk 36/g; s/targetSdkVersion 38/targetSdkVersion 36/g; s/release(37)/release(36)/g'
           ./gradlew :Hyper_Launcher_v3:assembleFullDebug --stacktrace
       - name: Collect armeabi-v7a APK
         run: |
