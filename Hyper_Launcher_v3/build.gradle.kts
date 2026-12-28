@@ -136,6 +136,9 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
         resValue("string", "group_id", "git.artdeell")
 
         manifestPlaceholders["driver"] = "default"
+        // English UI only in Beta: drop other locales to shrink resources
+        @Suppress("UnstableApiUsage")
+        resourceConfigurations += listOf("en")
 
         @Suppress("UnstableApiUsage")
         externalNativeBuild {
@@ -330,6 +333,8 @@ class AssetTaskRegistrar(private val project: Project) {
         return project.tasks.register<Copy>("unzip$dependencySuffix") {
             description = "Unzip $name for variant $variantName"
             from(project.zipTree(downloadTarget))
+            // Beta is armeabi-v7a only: drop JRE binaries for other CPUs (~16 MB)
+            exclude("**/bin-x86.tar.xz", "**/bin-x86_64.tar.xz", "**/bin-arm64.tar.xz")
             into(targetExtractionDir)
             dependsOn(downloadTask)
         }

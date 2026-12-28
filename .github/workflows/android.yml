@@ -24,12 +24,12 @@ jobs:
       - name: Build debug APKs
         run: |
           chmod +x gradlew
-          ./gradlew :Hyper_Launcher_v3:assembleFullDebug --stacktrace
+          ./gradlew :Hyper_Launcher_v3:assembleFullProguard --stacktrace
       - name: Collect armeabi-v7a APK
         run: |
           mkdir -p out
           find Hyper_Launcher_v3/build/outputs/apk -name "*.apk" -print
-          cp Hyper_Launcher_v3/build/outputs/apk/full/debug/*armeabi-v7a*.apk out/Hyper-Launcher-v3-Beta-armeabi-v7a.apk
+          cp Hyper_Launcher_v3/build/outputs/apk/full/proguard/*armeabi-v7a*.apk out/Hyper-Launcher-v3-Beta-armeabi-v7a.apk
           ls -lh out
       - uses: actions/upload-artifact@v4
         with:

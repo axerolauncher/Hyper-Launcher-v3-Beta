@@ -516,7 +516,15 @@ object LauncherPreferences {
         PREF_LAUNCHER_VIDEO_VOLUME = pref.getInt("launcher_video_volume", 50)
         PREF_LAUNCHER_VIDEO_MUTED = pref.getBoolean("launcher_video_muted", true)
         PREF_LAUNCHER_VIDEO_LOOP = pref.getBoolean("launcher_video_loop", true)
-        PREF_LIQUID_GLASS_ELEMENTS_ENABLED = pref.getBoolean("liquid_glass_elements_enabled", pref.getBoolean("blurred_elements_enabled", false))
+        // Low-end Beta defaults (one-time): blur/liquid-glass off for main UI smoothness
+        if (!pref.getBoolean("low_end_defaults_v1", false)) {
+            pref.edit {
+                putBoolean("low_end_defaults_v1", true)
+                putBoolean("liquid_glass_elements_enabled", false)
+                putBoolean("launcher_background_blur_enabled", false)
+            }
+        }
+        PREF_LIQUID_GLASS_ELEMENTS_ENABLED = pref.getBoolean("liquid_glass_elements_enabled", false)
         PREF_VOLUME_KEYS_CONTROL_ENABLED = pref.getBoolean("volume_keys_control_enabled", false)
         PREF_VOLUME_UP_KEYBIND = pref.getInt("volume_up_keybind", 24)
         PREF_VOLUME_DOWN_KEYBIND = pref.getInt("volume_down_keybind", 25)

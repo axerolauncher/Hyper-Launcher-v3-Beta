@@ -136,8 +136,8 @@ fun LauncherBackground(
                 BitmapFactory.decodeFile(launcherBgPath, opts)
                 if (opts.outWidth > 0 && opts.outHeight > 0) {
                     var sampleSize = 1
-                    val maxTargetWidth = 1920
-                    val maxTargetHeight = 1080
+                    val maxTargetWidth = 1280
+                    val maxTargetHeight = 720
                     while (opts.outWidth / (sampleSize * 2) >= maxTargetWidth &&
                         opts.outHeight / (sampleSize * 2) >= maxTargetHeight
                     ) {

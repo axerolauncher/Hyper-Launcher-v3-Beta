@@ -24,3 +24,10 @@ SYSTEM_ALERT_WINDOW ("Display over other apps") permission is needed
 (Android Go blocks that); it shows only inside the game. No RTMP encoder
 yet: viewer count is a placeholder, LIVE runs in the TikTok app/LIVE Studio.
 Toggle + sliders + reset position are on the TikTok LIVE screen.
+
+## Low-end optimization (2026-12-28)
+- APK: minified/shrunk non-debuggable build, other-CPU JRE binaries removed
+  (armeabi-v7a only), English resources only.
+- Main launcher UI: liquid-glass/background blur off by default (one-time
+  migration), background image capped at 1280x720. Non-debuggable build is
+  much faster than the previous debug build on low-end phones.
