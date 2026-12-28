@@ -424,6 +424,7 @@ open class HyperActivity : com.google.androidgamesdk.GameActivity(),
             setOwners(this)
         }
         createOverlay()
+        com.ashmeet.hyperlauncher.tiktok.TikTokLiveBubble.attach(this)
         showMainContent()
         setControlEditListener(layout)
         setInsetsListener()

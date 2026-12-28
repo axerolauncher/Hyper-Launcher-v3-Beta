@@ -18,6 +18,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.Fragment
 import com.ashmeet.hyperlauncher.theme.PojavTheme
+import com.ashmeet.hyperlauncher.tiktok.TikTokLiveBubble
 import com.ashmeet.hyperlauncher.tiktok.TikTokLiveService
 
 class TikTokLiveFragment : Fragment() {
@@ -79,6 +84,45 @@ private fun TikTokLiveScreen() {
             },
             modifier = Modifier.fillMaxWidth()
         ) { Text("Open TikTok") }
+        Spacer(Modifier.height(24.dp))
+        Text("In-game LIVE bubble", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text(
+            "Floating bubble inside the game: drag it to move, tap it to change " +
+            "size/resolution (Small/Medium/Large or slider) and opacity. " +
+            "No \"Display over other apps\" permission needed, so it works on Android Go. " +
+            "It only shows inside the game, not over other apps."
+        )
+        var bubbleOn by remember { mutableStateOf(TikTokLiveBubble.isEnabled(context)) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Show bubble in game", modifier = Modifier.weight(1f))
+            Switch(checked = bubbleOn, onCheckedChange = {
+                bubbleOn = it
+                TikTokLiveBubble.prefs(context).edit()
+                    .putBoolean(TikTokLiveBubble.KEY_ENABLED, it).apply()
+            })
+        }
+        var bubbleScale by remember { mutableStateOf(TikTokLiveBubble.scale(context)) }
+        Text("Bubble size / resolution: ${(bubbleScale * 100).toInt()}%")
+        Slider(value = bubbleScale, onValueChange = {
+            bubbleScale = it
+            TikTokLiveBubble.prefs(context).edit()
+                .putFloat(TikTokLiveBubble.KEY_SCALE, it).apply()
+        }, valueRange = 0.6f..1.8f)
+        var bubbleOpacity by remember { mutableStateOf(TikTokLiveBubble.opacity(context)) }
+        Text("Bubble opacity: ${(bubbleOpacity * 100).toInt()}%")
+        Slider(value = bubbleOpacity, onValueChange = {
+            bubbleOpacity = it
+            TikTokLiveBubble.prefs(context).edit()
+                .putFloat(TikTokLiveBubble.KEY_OPACITY, it).apply()
+        }, valueRange = 0.2f..1.0f)
+        OutlinedButton(
+            onClick = {
+                TikTokLiveBubble.prefs(context).edit()
+                    .remove(TikTokLiveBubble.KEY_X).remove(TikTokLiveBubble.KEY_Y).apply()
+                Toast.makeText(context, "Bubble position reset", Toast.LENGTH_SHORT).show()
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Reset bubble position") }
         Spacer(Modifier.height(12.dp))
         OutlinedButton(
             onClick = {

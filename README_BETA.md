@@ -15,3 +15,12 @@ Changes in this Beta fork:
   No RTMP encoder yet — streaming runs in the TikTok app or LIVE Studio/OBS.
 - Hyper Rust Horizon direct launch and Mojo custom-controls import kept,
   including the 32-bit armeabi-v7a build for low-end phones.
+
+## TikTok LIVE in-game bubble
+Floating bubble inside the game (Rust Horizon + Java): drag to move, tap to
+change size/resolution (Small/Medium/Large + slider) and opacity slider.
+Position/size/opacity saved. In-activity overlay, so no
+SYSTEM_ALERT_WINDOW ("Display over other apps") permission is needed
+(Android Go blocks that); it shows only inside the game. No RTMP encoder
+yet: viewer count is a placeholder, LIVE runs in the TikTok app/LIVE Studio.
+Toggle + sliders + reset position are on the TikTok LIVE screen.

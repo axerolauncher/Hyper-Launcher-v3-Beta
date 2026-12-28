@@ -241,6 +241,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
         mMainComposeView.setClipChildren(false);
         mMainComposeView.setClipToPadding(false);
         setContentView(mMainComposeView);
+        com.ashmeet.hyperlauncher.tiktok.TikTokLiveBubble.INSTANCE.attach(this);
 
         LauncherComposeHelper.setBaseMainContent(
                 mMainComposeView,
