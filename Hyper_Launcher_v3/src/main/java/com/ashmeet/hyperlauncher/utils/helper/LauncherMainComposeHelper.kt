@@ -30,7 +30,8 @@ object LauncherMainComposeHelper {
         onSettingsClick: Runnable,
         onContentInstallerClick: Runnable,
         onInstanceDirectoryClick: Runnable,
-        onRecordingsGalleryClick: Runnable,
+        onMultiplayerClick: Runnable,
+        onTikTokLiveClick: Runnable,
         onFragmentViewCreated: LauncherComposeHelper.OnFragmentViewCreatedListener
     ) {
         val composeView = ComposeView(activity).apply {
@@ -43,7 +44,8 @@ object LauncherMainComposeHelper {
                         onSettingsClick = { onSettingsClick.run() },
                         onContentInstallerClick = { onContentInstallerClick.run() },
                         onInstanceDirectoryClick = { onInstanceDirectoryClick.run() },
-                        onRecordingsGalleryClick = { onRecordingsGalleryClick.run() },
+                        onMultiplayerClick = { onMultiplayerClick.run() },
+                        onTikTokLiveClick = { onTikTokLiveClick.run() },
                         onFragmentViewCreated = { onFragmentViewCreated.onCreated(it) }
                     )
                 }

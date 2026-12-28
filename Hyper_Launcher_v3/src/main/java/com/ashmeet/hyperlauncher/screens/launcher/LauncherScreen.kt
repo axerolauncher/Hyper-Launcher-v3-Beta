@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Dns
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material3.Icon
@@ -57,7 +57,8 @@ fun PojavLauncherScreen(
     onSettingsClick: () -> Unit,
     onContentInstallerClick: () -> Unit,
     onInstanceDirectoryClick: () -> Unit,
-    onRecordingsGalleryClick: () -> Unit,
+    onMultiplayerClick: () -> Unit,
+    onTikTokLiveClick: () -> Unit,
     onFragmentViewCreated: (ViewGroup) -> Unit
 ) {
     var taskCount by remember { mutableIntStateOf(TrackerKeeper.getTaskCount()) }
@@ -155,12 +156,23 @@ fun PojavLauncherScreen(
                             }
 
                             IconButton(
-                                onClick = onRecordingsGalleryClick,
+                                onClick = onMultiplayerClick,
                                 modifier = Modifier.size(56.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Dns,
-                                    contentDescription = translatedText("Partnered Servers"),
+                                    painter = painterResource(R.drawable.ic_multiplayer),
+                                    contentDescription = translatedText("Multiplayer"),
+                                    tint = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+
+                            IconButton(
+                                onClick = onTikTokLiveClick,
+                                modifier = Modifier.size(56.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_tiktok),
+                                    contentDescription = translatedText("TikTok LIVE"),
                                     tint = MaterialTheme.colorScheme.onSurface
                                 )
                             }
@@ -218,7 +230,8 @@ fun PojavLauncherScreenPreview() {
             onSettingsClick = {},
             onContentInstallerClick = {},
             onInstanceDirectoryClick = {},
-            onRecordingsGalleryClick = {},
+            onMultiplayerClick = {},
+            onTikTokLiveClick = {},
             onFragmentViewCreated = {}
         )
     }
@@ -234,7 +247,8 @@ fun PojavLauncherScreenHiddenPreview() {
             onSettingsClick = {},
             onContentInstallerClick = {},
             onInstanceDirectoryClick = {},
-            onRecordingsGalleryClick = {},
+            onMultiplayerClick = {},
+            onTikTokLiveClick = {},
             onFragmentViewCreated = {}
         )
     }

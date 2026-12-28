@@ -159,6 +159,12 @@
             </intent-filter>
         </provider>
 
+        <service android:name="com.ashmeet.hyperlauncher.tiktok.TikTokLiveService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the launcher ready in the background while the user streams gameplay on TikTok LIVE."/>
+        </service>
         <service android:name="com.ashmeet.hyperlauncher.tracker.services.TrackerService"
             android:foregroundServiceType="dataSync"/>
         <service android:name="com.ashmeet.hyperlauncher.tracker.services.GameService" android:process=":game"
@@ -172,6 +178,7 @@
             android:value="true" />
     </application>
     <queries>
+        <package android:name="com.zhiliaoapp.musically"/>
         <package android:name="com.discord"/>
         <package android:name="com.discord.canary"/>
         <package android:name="com.discord.ptb"/>

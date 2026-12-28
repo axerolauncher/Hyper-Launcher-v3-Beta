@@ -118,7 +118,8 @@ object LauncherComposeHelper {
         onSettingsClick: Runnable,
         onContentInstallerClick: Runnable,
         onInstanceDirectoryClick: Runnable,
-        onRecordingsGalleryClick: Runnable,
+        onMultiplayerClick: Runnable,
+        onTikTokLiveClick: Runnable,
         onFragmentViewCreated: OnFragmentViewCreatedListener
     ) {
         LauncherMainComposeHelper.setContent(
@@ -126,7 +127,8 @@ object LauncherComposeHelper {
             onSettingsClick,
             onContentInstallerClick,
             onInstanceDirectoryClick,
-            onRecordingsGalleryClick,
+            onMultiplayerClick,
+            onTikTokLiveClick,
             onFragmentViewCreated
         )
     }

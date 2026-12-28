@@ -33,6 +33,7 @@ import com.ashmeet.hyperlauncher.fragments.home.MainMenuFragment
 import com.ashmeet.hyperlauncher.fragments.installer.ContentInstallerFragment
 import com.ashmeet.hyperlauncher.fragments.instances.InstanceDirectoryFragment
 import com.ashmeet.hyperlauncher.fragments.servers.PartneredServersFragment
+import com.ashmeet.hyperlauncher.fragments.tiktok.TikTokLiveFragment
 import com.ashmeet.hyperlauncher.fragments.settings.LauncherPreferenceFragment
 import com.ashmeet.hyperlauncher.instances.InstanceInstaller
 import com.ashmeet.hyperlauncher.instances.Instances
@@ -126,12 +127,21 @@ class LauncherActivity : BaseActivity(), PreferenceFragmentCompat.OnPreferenceSt
     }
 
 
-    private val mRecordingsGalleryButtonListener = View.OnClickListener {
+    private val mMultiplayerButtonListener = View.OnClickListener {
         val manager = supportFragmentManager
         if (manager.isStateSaved) return@OnClickListener
         val fragment = manager.findFragmentById(R.id.container_fragment)
         if (fragment is MainMenuFragment) {
             HyperUtils.swapFragment(this, PartneredServersFragment::class.java, PartneredServersFragment.TAG, null)
+        }
+    }
+
+    private val mTikTokLiveButtonListener = View.OnClickListener {
+        val manager = supportFragmentManager
+        if (manager.isStateSaved) return@OnClickListener
+        val fragment = manager.findFragmentById(R.id.container_fragment)
+        if (fragment is MainMenuFragment) {
+            HyperUtils.swapFragment(this, TikTokLiveFragment::class.java, TikTokLiveFragment.TAG, null)
         }
     }
 
@@ -202,7 +212,8 @@ class LauncherActivity : BaseActivity(), PreferenceFragmentCompat.OnPreferenceSt
             { mSettingButtonListener.onClick(null) },
             { mContentInstallerButtonListener.onClick(null) },
             { mInstanceDirectoryButtonListener.onClick(null) },
-            { mRecordingsGalleryButtonListener.onClick(null) },
+            { mMultiplayerButtonListener.onClick(null) },
+            { mTikTokLiveButtonListener.onClick(null) },
             object : LauncherComposeHelper.OnFragmentViewCreatedListener {
                 override fun onCreated(view: ViewGroup) {
                     val fm = supportFragmentManager
