@@ -1,5 +1,8 @@
 package com.ashmeet.hyperlauncher.fragments.tiktok
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -22,6 +25,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,7 +38,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentActivity
+import com.ashmeet.hyperlauncher.fragments.recorder.RecordingsGalleryFragment
+import com.ashmeet.hyperlauncher.utils.HyperUtils
 import com.ashmeet.hyperlauncher.theme.PojavTheme
 import com.ashmeet.hyperlauncher.tiktok.TikTokLiveBubble
 import com.ashmeet.hyperlauncher.tiktok.TikTokLiveService
@@ -75,12 +83,14 @@ private fun TikTokLiveScreen() {
         Spacer(Modifier.height(12.dp))
         OutlinedButton(
             onClick = {
-                val launch = context.packageManager.getLaunchIntentForPackage("com.zhiliaoapp.musically")
-                if (launch != null) context.startActivity(launch)
-                else {
-                    Toast.makeText(context, "TikTok app not found, opening website", Toast.LENGTH_SHORT).show()
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.tiktok.com/live")))
-                }
+                runCatching {
+                    val launch = context.packageManager.getLaunchIntentForPackage("com.zhiliaoapp.musically")
+                    if (launch != null) context.startActivity(launch)
+                    else {
+                        Toast.makeText(context, "TikTok app not found, opening website", Toast.LENGTH_SHORT).show()
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.tiktok.com/live")))
+                    }
+                }.onFailure { Toast.makeText(context, "Could not open TikTok", Toast.LENGTH_SHORT).show() }
             },
             modifier = Modifier.fillMaxWidth()
         ) { Text("Open TikTok") }
@@ -123,6 +133,84 @@ private fun TikTokLiveScreen() {
             },
             modifier = Modifier.fillMaxWidth()
         ) { Text("Reset bubble position") }
+
+        Spacer(Modifier.height(24.dp))
+        Text("TikTok Studio", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text(
+            "Eligibility: TikTok LIVE usually needs 1,000 followers and age 18+ " +
+            "(rules vary by country). Check your account in TikTok Studio / LIVE Center.\n\n" +
+            "LIVE Studio / OBS steps:\n" +
+            "1. Open LIVE Center and generate your stream key.\n" +
+            "2. Paste the RTMP server URL and stream key below (kept in memory only, never saved).\n" +
+            "3. In LIVE Studio or OBS, add a custom RTMP stream with the same server + key.\n" +
+            "4. Use the 720p30 low-end preset, start streaming, then launch your game.\n" +
+            "Never share your stream key with anyone."
+        )
+        Spacer(Modifier.height(12.dp))
+        fun openUrl(url: String) {
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                .onFailure { Toast.makeText(context, "Could not open link", Toast.LENGTH_SHORT).show() }
+        }
+        OutlinedButton(onClick = { openUrl("https://www.tiktok.com/tiktokstudio") }, modifier = Modifier.fillMaxWidth()) { Text("Open TikTok Studio") }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(onClick = { openUrl("https://www.tiktok.com/live") }, modifier = Modifier.fillMaxWidth()) { Text("Open LIVE Center") }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(onClick = {
+            runCatching {
+                (context as? FragmentActivity)?.let { activity ->
+                    HyperUtils.swapFragment(activity, RecordingsGalleryFragment::class.java, RecordingsGalleryFragment.TAG, null)
+                } ?: Toast.makeText(context, "Recordings unavailable", Toast.LENGTH_SHORT).show()
+            }
+        }, modifier = Modifier.fillMaxWidth()) { Text("Open Recordings Gallery") }
+        Spacer(Modifier.height(16.dp))
+        val studioPrefs = remember { context.getSharedPreferences("tiktok_studio", Context.MODE_PRIVATE) }
+        var streamTitle by remember { mutableStateOf(studioPrefs.getString("title", "") ?: "") }
+        OutlinedTextField(value = streamTitle, onValueChange = {
+            streamTitle = it; studioPrefs.edit().putString("title", it).apply()
+        }, label = { Text("Stream title") }, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(8.dp))
+        var streamDesc by remember { mutableStateOf(studioPrefs.getString("description", "") ?: "") }
+        OutlinedTextField(value = streamDesc, onValueChange = {
+            streamDesc = it; studioPrefs.edit().putString("description", it).apply()
+        }, label = { Text("Stream description") }, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(8.dp))
+        var quality by remember { mutableStateOf(studioPrefs.getString("quality", "720p30") ?: "720p30") }
+        Text("Quality preset (low-end): $quality")
+        Row {
+            listOf("480p30", "720p30", "720p60").forEach { q ->
+                OutlinedButton(onClick = {
+                    quality = q; studioPrefs.edit().putString("quality", q).apply()
+                }, modifier = Modifier.weight(1f).padding(horizontal = 4.dp)) { Text(q) }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        // RTMP fields: in-memory only, never saved/logged/sent
+        var rtmpServer by remember { mutableStateOf("") }
+        OutlinedTextField(value = rtmpServer, onValueChange = { rtmpServer = it },
+            label = { Text("RTMP server URL (not saved)") },
+            visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(8.dp))
+        var streamKey by remember { mutableStateOf("") }
+        OutlinedTextField(value = streamKey, onValueChange = { streamKey = it },
+            label = { Text("Stream key (not saved, never share)") },
+            visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(8.dp))
+        Row {
+            OutlinedButton(onClick = {
+                runCatching {
+                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    cm.setPrimaryClip(ClipData.newPlainText("rtmp", rtmpServer))
+                    Toast.makeText(context, "RTMP server copied", Toast.LENGTH_SHORT).show()
+                }
+            }, modifier = Modifier.weight(1f).padding(end = 4.dp)) { Text("Copy server") }
+            OutlinedButton(onClick = {
+                runCatching {
+                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    cm.setPrimaryClip(ClipData.newPlainText("key", streamKey))
+                    Toast.makeText(context, "Stream key copied", Toast.LENGTH_SHORT).show()
+                }
+            }, modifier = Modifier.weight(1f).padding(start = 4.dp)) { Text("Copy key") }
+        }
         Spacer(Modifier.height(12.dp))
         OutlinedButton(
             onClick = {
