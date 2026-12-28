@@ -15,6 +15,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import android.widget.Toast
+import java.net.NetworkInterface
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -131,6 +142,7 @@ fun PartneredServersScreen(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
+                    item(span = { GridItemSpan(maxLineSpan) }) { HotspotMultiplayerCard() }
                     items(servers, key = { it.id }) { server ->
                         FeatherServerCard(
                             server = server,
@@ -312,6 +324,63 @@ fun FeatherServerCard(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+
+fun localIpAddresses(): List<String> {
+    val out = mutableListOf<String>()
+    try {
+        val ifaces = NetworkInterface.getNetworkInterfaces()
+        while (ifaces.hasMoreElements()) {
+            val iface = ifaces.nextElement()
+            if (!iface.isUp || iface.isLoopback) continue
+            val addrs = iface.inetAddresses
+            while (addrs.hasMoreElements()) {
+                val a = addrs.nextElement()
+                val host = a.hostAddress ?: continue
+                if (!a.isLoopbackAddress && host.count { it == '.' } == 3) out.add(host)
+            }
+        }
+    } catch (_: Exception) {}
+    return out.distinct()
+}
+
+@Composable
+fun HotspotMultiplayerCard() {
+    val context = LocalContext.current
+    var ips by remember { mutableStateOf(localIpAddresses()) }
+    val join = ips.firstOrNull()?.let { "$it:25565" }
+    Card(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Hotspot Multiplayer", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (join != null) {
+                Text("Join address: $join", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            } else {
+                Text("No local IP found. Turn on your phone hotspot or connect to Wi-Fi, then tap Refresh.", style = MaterialTheme.typography.bodyMedium)
+            }
+            Text("Host steps: 1) Turn on hotspot. 2) Friends connect to your hotspot. 3) Open your world, pause, Open to LAN (port 25565 if asked). 4) Friends add server with the join address above.", style = MaterialTheme.typography.bodyMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(enabled = join != null, onClick = {
+                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    cm.setPrimaryClip(ClipData.newPlainText("join", join))
+                    Toast.makeText(context, "Copied $join", Toast.LENGTH_SHORT).show()
+                }) { Text("Copy") }
+                OutlinedButton(enabled = join != null, onClick = {
+                    val i = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "Join my Minecraft world: $join") }
+                    context.startActivity(Intent.createChooser(i, "Share join address"))
+                }) { Text("Share") }
+                OutlinedButton(onClick = { ips = localIpAddresses() }) { Text("Refresh") }
+                TextButton(onClick = {
+                    try { context.startActivity(Intent("android.settings.TETHER_SETTINGS")) }
+                    catch (_: Exception) { try { context.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) } catch (_: Exception) {} }
+                }) { Text("Hotspot Settings") }
             }
         }
     }
