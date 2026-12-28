@@ -135,10 +135,6 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
 
         manifestPlaceholders["driver"] = "default"
 
-        ndk {
-            abiFilters.addAll(setOf("armeabi-v7a")) // Hyper Launcher v3 Beta: 32-bit low-end build
-        }
-
         @Suppress("UnstableApiUsage")
         externalNativeBuild {
             cmake {
