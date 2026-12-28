@@ -85,9 +85,7 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
     namespace = "net.ashmeet.hyperlauncher"
 
     compileSdk {
-        version = release(37) {
-            minorApiLevel = 1
-        }
+        version = release(36)
     }
 
     lint {
@@ -119,7 +117,7 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
     defaultConfig {
         applicationId = "net.ashmeet.hyperlauncher"
         minSdk = 27
-        targetSdk = 37
+        targetSdk = 36
 
         val propVersionCode = localProperties.getProperty("VERSION_CODE")?.toIntOrNull()
             ?: project.findProperty("VERSION_CODE")?.toString()?.toIntOrNull()
