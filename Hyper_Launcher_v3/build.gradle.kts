@@ -138,7 +138,7 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
         manifestPlaceholders["driver"] = "default"
 
         ndk {
-            abiFilters.addAll(setOf("armeabi-v7a", "arm64-v8a", "x86_64"))
+            abiFilters.addAll(setOf("armeabi-v7a")) // Hyper Launcher v3 Beta: 32-bit low-end build
         }
 
         @Suppress("UnstableApiUsage")
@@ -153,8 +153,8 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
         abi {
             isEnable = !isBundle
             reset()
-            include("armeabi-v7a", "arm64-v8a", "x86_64")
-            isUniversalApk = true
+            include("armeabi-v7a")
+            isUniversalApk = false
         }
     }
 
