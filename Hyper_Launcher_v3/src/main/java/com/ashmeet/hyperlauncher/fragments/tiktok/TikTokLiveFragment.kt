@@ -78,12 +78,15 @@ private fun TikTokLiveScreen() {
         OutlinedButton(
             onClick = { openTikTokAppLive(context) },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Open TikTok app LIVE") }
+        ) { Text("Open TikTok app to Go LIVE") }
         Text(
-            "Opens the TikTok app straight at LIVE (sign-in first if you are " +
-            "signed out) — not the video feed. If TikTok still shows videos, " +
-            "tap + at the bottom, then LIVE. TikTok has no public Go LIVE " +
-            "link for other apps, so this is the closest direct route."
+            "Go LIVE yourself, step by step:\n" +
+            "1. Tap the button above — TikTok app opens (sign in if asked).\n" +
+            "2. Tap + at the bottom of TikTok.\n" +
+            "3. Swipe to LIVE, add a title, tap Go LIVE.\n" +
+            "Note: tiktok.com/live is for WATCHING other people's LIVE, " +
+            "not starting yours. TikTok has no public Go LIVE link for " +
+            "other apps, so steps 2-3 inside TikTok are required."
         )
         Spacer(Modifier.height(20.dp))
         Button(
@@ -243,7 +246,6 @@ private fun openTikTokAppLive(context: Context) {
         "com.zhiliaoapp.musically.go"
     )
     val urls = listOf(
-        TikTokWebFragment.LIVE_URL,
         "https://livecenter.tiktok.com/",
         "https://www.tiktok.com/tiktokstudio",
         TikTokWebFragment.LOGIN_URL
@@ -254,6 +256,15 @@ private fun openTikTokAppLive(context: Context) {
             if (intent.resolveActivity(context.packageManager) != null &&
                 runCatching { context.startActivity(intent) }.isSuccess
             ) return
+        }
+    }
+    // Creator Go LIVE starts from TikTok's + button, so opening the app
+    // itself is the correct last step here (with the guide above).
+    for (pkg in packages) {
+        val launch = context.packageManager.getLaunchIntentForPackage(pkg)
+        if (launch != null && runCatching { context.startActivity(launch) }.isSuccess) {
+            Toast.makeText(context, "Tap + then LIVE then Go LIVE", Toast.LENGTH_LONG).show()
+            return
         }
     }
     Toast.makeText(context, "TikTok app not found on this phone", Toast.LENGTH_SHORT).show()

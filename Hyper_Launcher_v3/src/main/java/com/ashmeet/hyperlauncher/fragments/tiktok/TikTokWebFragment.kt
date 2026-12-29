@@ -111,6 +111,9 @@ class TikTokWebFragment : Fragment() {
         // rendered only a "Log in" header with a blank body in WebView.
         const val LOGIN_URL = "https://www.tiktok.com/login"
         const val LIVE_URL = "https://www.tiktok.com/live"
+        // Creator page, NOT watch-LIVE: tiktok.com/live shows other
+        // people's LIVEs to watch. After sign-in go to Studio instead.
+        const val STUDIO_URL = "https://www.tiktok.com/tiktokstudio"
 
         fun args(url: String, title: String, goLiveAfterLogin: Boolean): Bundle = Bundle().apply {
             putString(ARG_URL, url)
@@ -206,7 +209,6 @@ private fun TikTokWebScreen(
                 // signed in it opens LIVE, signed out TikTok asks to
                 // sign in first.
                 val liveUrls = listOf(
-                    TikTokWebFragment.LIVE_URL,
                     "https://livecenter.tiktok.com/",
                     "https://www.tiktok.com/tiktokstudio",
                     TikTokWebFragment.LOGIN_URL
@@ -224,10 +226,12 @@ private fun TikTokWebScreen(
                 if (!opened) {
                     Toast.makeText(ctx, "TikTok app not found on this phone", Toast.LENGTH_SHORT).show()
                 }
-            }) { Text("TikTok app LIVE") }
+            }) { Text("TikTok app to Go LIVE") }
         }
         Text(
-            "If TikTok still opens videos: tap + at the bottom, then LIVE. " +
+            "To Go LIVE yourself: open TikTok app, tap + at the bottom, " +
+            "swipe to LIVE, then Go LIVE. Watching tiktok.com/live is " +
+            "other people's LIVE, not yours. " +
             "TikTok has no public Go LIVE link for other apps, so this is " +
             "the closest direct route.",
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp)
@@ -242,7 +246,7 @@ private fun TikTokWebScreen(
             }
         }
         AndroidView(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
             factory = { context ->
                 WebView(context).apply {
                     setLayerType(View.LAYER_TYPE_HARDWARE, null)
@@ -315,7 +319,7 @@ private fun TikTokWebScreen(
                             ) {
                                 wentLive = true
                                 if (!url.contains("/live")) {
-                                    view.loadUrl(TikTokWebFragment.LIVE_URL)
+                                    view.loadUrl(TikTokWebFragment.STUDIO_URL)
                                 }
                             }
                         }
@@ -325,7 +329,7 @@ private fun TikTokWebScreen(
                     // Already signed in from a previous visit: go straight to LIVE.
                     if (goLiveAfterLogin && startUrl == TikTokWebFragment.LOGIN_URL && hasTikTokSession()) {
                         wentLive = true
-                        loadUrl(TikTokWebFragment.LIVE_URL)
+                        loadUrl(TikTokWebFragment.STUDIO_URL)
                     } else {
                         loadUrl(startUrl)
                     }
