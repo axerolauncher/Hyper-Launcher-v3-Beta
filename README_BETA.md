@@ -31,3 +31,10 @@ Toggle + sliders + reset position are on the TikTok LIVE screen.
 - Main launcher UI: liquid-glass/background blur off by default (one-time
   migration), background image capped at 1280x720. Non-debuggable build is
   much faster than the previous debug build on low-end phones.
+
+## Full build (2026-12-29.3)
+Stephen asked for full build like upstream Hyper (~100 MB+): non-minified
+debug build, all JRE binaries and locales restored, armeabi-v7a only.
+The minified/shrunk build broke Rust runtime and TikTok sign-in rendered
+blank; TikTok WebView now uses mobile Chrome UA and allows TikTok
+CDN/captcha/auth domains, with loading/error retry.

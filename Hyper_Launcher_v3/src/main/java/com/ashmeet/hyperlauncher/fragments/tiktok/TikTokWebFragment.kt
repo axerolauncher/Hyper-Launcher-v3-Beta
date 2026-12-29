@@ -11,6 +11,8 @@ import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
+import android.webkit.WebResourceError
+import android.webkit.WebSettings
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -104,7 +106,7 @@ class TikTokWebFragment : Fragment() {
         const val ARG_URL = "url"
         const val ARG_TITLE = "title"
         const val ARG_GO_LIVE = "goLiveAfterLogin"
-        const val LOGIN_URL = "https://www.tiktok.com/login"
+        const val LOGIN_URL = "https://www.tiktok.com/login/phone-or-email/email"
         const val LIVE_URL = "https://www.tiktok.com/live"
 
         fun args(url: String, title: String, goLiveAfterLogin: Boolean): Bundle = Bundle().apply {
@@ -120,7 +122,15 @@ private fun isTikTokUrl(url: String?): Boolean {
     val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return false
     if (uri.scheme != "https") return false
     val host = uri.host?.lowercase() ?: return false
-    return host == "tiktok.com" || host.endsWith(".tiktok.com")
+    // TikTok login needs its CDN/captcha/auth subdomains or it renders a
+    // blank white/grey page (Stephen's screenshot). Allow TikTok-owned
+    // domains plus Google/Facebook sign-in, still https only, in-app only.
+    val allowed = listOf(
+        "tiktok.com", "tiktokcdn.com", "tiktokcdn-us.com", "muscdn.com",
+        "byteoversea.com", "ibytedtos.com", "bytedance.com", "byteimg.com",
+        "accounts.google.com", "facebook.com", "fbcdn.net"
+    )
+    return allowed.any { host == it || host.endsWith(".$it") }
 }
 
 private fun hasTikTokSession(): Boolean {
@@ -143,6 +153,8 @@ private fun TikTokWebScreen(
     var progress by remember { mutableFloatStateOf(0f) }
     var loading by remember { mutableStateOf(true) }
     var wentLive by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -163,13 +175,37 @@ private fun TikTokWebScreen(
                 modifier = Modifier.fillMaxWidth()
             )
         }
+        if (error != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+            ) {
+                Text("Page did not load. Check internet, then retry.", modifier = Modifier.weight(1f))
+                OutlinedButton(onClick = { error = null; webViewRef?.reload() }) { Text("Retry") }
+            }
+        }
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { context ->
                 WebView(context).apply {
+                    setLayerType(View.LAYER_TYPE_HARDWARE, null)
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
+                    settings.databaseEnabled = true
                     settings.loadsImagesAutomatically = true
+                    settings.mediaPlaybackRequiresUserGesture = false
+                    settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                    settings.cacheMode = WebSettings.LOAD_DEFAULT
+                    settings.useWideViewPort = true
+                    settings.loadWithOverviewMode = true
+                    settings.setSupportZoom(true)
+                    settings.builtInZoomControls = true
+                    settings.displayZoomControls = false
+                    // TikTok serves a blank page to the default WebView UA;
+                    // present as mobile Chrome on Stephen's Redmi A2+.
+                    settings.userAgentString =
+                        "Mozilla/5.0 (Linux; Android 13; 23028RNCAG) AppleWebKit/537.36 " +
+                        "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
                     // Keep the TikTok session inside the app between visits.
                     CookieManager.getInstance().setAcceptCookie(true)
                     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
@@ -199,8 +235,18 @@ private fun TikTokWebScreen(
                             loading = true
                         }
 
+                        override fun onReceivedError(
+                            view: WebView, request: WebResourceRequest, err: WebResourceError
+                        ) {
+                            if (request.isForMainFrame) {
+                                loading = false
+                                error = err.description?.toString()
+                            }
+                        }
+
                         override fun onPageFinished(view: WebView, url: String?) {
                             loading = false
+                            error = null
                             CookieManager.getInstance().flush()
                             // Sign-in done (session cookie set and we left the
                             // login page): continue automatically to LIVE.
@@ -215,6 +261,7 @@ private fun TikTokWebScreen(
                             }
                         }
                     }
+                    webViewRef = this
                     onWebViewCreated(this)
                     // Already signed in from a previous visit: go straight to LIVE.
                     if (goLiveAfterLogin && startUrl == TikTokWebFragment.LOGIN_URL && hasTikTokSession()) {
