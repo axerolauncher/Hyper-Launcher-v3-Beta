@@ -181,7 +181,9 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
             initWith(getByName("debug"))
             isDebuggable = false
             isMinifyEnabled = true
-            isShrinkResources = true
+            // Keep ALL resources/runtimes (Stephen: full build like Hyper).
+            // Resource shrinking removed pieces the Rust runtime needs.
+            isShrinkResources = false
             matchingFallbacks += listOf("debug")
         }
         create("proguardNoDebug") {
