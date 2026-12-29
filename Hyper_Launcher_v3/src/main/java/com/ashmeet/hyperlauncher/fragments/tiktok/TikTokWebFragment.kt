@@ -1,6 +1,7 @@
 package com.ashmeet.hyperlauncher.fragments.tiktok
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
@@ -106,7 +107,9 @@ class TikTokWebFragment : Fragment() {
         const val ARG_URL = "url"
         const val ARG_TITLE = "title"
         const val ARG_GO_LIVE = "goLiveAfterLogin"
-        const val LOGIN_URL = "https://www.tiktok.com/login/phone-or-email/email"
+        // Main login page (not the email sub-path): the email sub-path
+        // rendered only a "Log in" header with a blank body in WebView.
+        const val LOGIN_URL = "https://www.tiktok.com/login"
         const val LIVE_URL = "https://www.tiktok.com/live"
 
         fun args(url: String, title: String, goLiveAfterLogin: Boolean): Bundle = Bundle().apply {
@@ -126,8 +129,9 @@ private fun isTikTokUrl(url: String?): Boolean {
     // blank white/grey page (Stephen's screenshot). Allow TikTok-owned
     // domains plus Google/Facebook sign-in, still https only, in-app only.
     val allowed = listOf(
-        "tiktok.com", "tiktokcdn.com", "tiktokcdn-us.com", "muscdn.com",
-        "byteoversea.com", "ibytedtos.com", "bytedance.com", "byteimg.com",
+        "tiktok.com", "tiktokcdn.com", "tiktokcdn-us.com", "tiktokcdn-eu.com",
+        "muscdn.com", "tiktokv.com", "tiktokapi.com", "byteoversea.com",
+        "ibytedtos.com", "bytedance.com", "byteimg.com", "bytedance.net",
         "accounts.google.com", "facebook.com", "fbcdn.net"
     )
     return allowed.any { host == it || host.endsWith(".$it") }
@@ -175,6 +179,28 @@ private fun TikTokWebScreen(
                 modifier = Modifier.fillMaxWidth()
             )
         }
+        // Fallback if TikTok blanks the embedded login form: sign in via
+        // the TikTok app itself (never the browser), then come back here.
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+        ) {
+            Text("Blank page? Sign in with the TikTok app:", modifier = Modifier.weight(1f))
+            OutlinedButton(onClick = {
+                val live = Intent(Intent.ACTION_VIEW, Uri.parse(TikTokWebFragment.LIVE_URL))
+                    .setPackage("com.zhiliaoapp.musically")
+                val login = Intent(Intent.ACTION_VIEW, Uri.parse(TikTokWebFragment.LOGIN_URL))
+                    .setPackage("com.zhiliaoapp.musically")
+                runCatching { ctx.startActivity(login) }
+                    .onFailure {
+                        runCatching { ctx.startActivity(live) }
+                            .onFailure {
+                                Toast.makeText(ctx, "TikTok app not installed", Toast.LENGTH_SHORT).show()
+                            }
+                    }
+            }) { Text("TikTok app sign-in") }
+        }
         if (error != null) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -201,11 +227,13 @@ private fun TikTokWebScreen(
                     settings.setSupportZoom(true)
                     settings.builtInZoomControls = true
                     settings.displayZoomControls = false
-                    // TikTok serves a blank page to the default WebView UA;
-                    // present as mobile Chrome on Stephen's Redmi A2+.
+                    settings.javaScriptCanOpenWindowsAutomatically = true
+                    settings.setSupportMultipleWindows(false)
+                    // TikTok serves a blank login body to mobile WebView UAs.
+                    // Desktop Chrome UA gets the full login form.
                     settings.userAgentString =
-                        "Mozilla/5.0 (Linux; Android 13; 23028RNCAG) AppleWebKit/537.36 " +
-                        "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+                        "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
                     // Keep the TikTok session inside the app between visits.
                     CookieManager.getInstance().setAcceptCookie(true)
                     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
