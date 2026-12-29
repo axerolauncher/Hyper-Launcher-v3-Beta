@@ -115,3 +115,19 @@
 
 
 
+
+# --- Beta low-end optimized build: keep JNI/reflection surfaces intact ---
+# Rust/Horizon engine and Java runtime crash if these are renamed/removed.
+-keep class com.ashmeet.** { *; }
+-keep class net.kdt.** { *; }
+-keep class net.ashmeet.** { *; }
+-keep class dev.horizon.** { *; }
+-keep class com.ashmeet.hyperlauncher.fragments.tiktok.** { *; }
+-keepclasseswithmembernames class * {
+    native <methods>;
+}
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+-dontwarn com.ashmeet.**
+-dontwarn net.kdt.**
