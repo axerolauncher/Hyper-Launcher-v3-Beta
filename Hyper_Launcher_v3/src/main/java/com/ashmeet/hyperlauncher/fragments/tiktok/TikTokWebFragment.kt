@@ -198,27 +198,40 @@ private fun TikTokWebScreen(
                     "com.zhiliaoapp.musically.go"
                 )
                 var opened = false
+                // Package-pinned LIVE intents only. A generic app launch
+                // lands on the For You video feed (Stephen's report), so
+                // it is deliberately NOT used as a fallback. TikTok has
+                // no public Go LIVE deep link; tiktok.com/live pinned to
+                // the installed package is the closest supported route —
+                // signed in it opens LIVE, signed out TikTok asks to
+                // sign in first.
+                val liveUrls = listOf(
+                    TikTokWebFragment.LIVE_URL,
+                    "https://livecenter.tiktok.com/",
+                    "https://www.tiktok.com/tiktokstudio",
+                    TikTokWebFragment.LOGIN_URL
+                )
                 for (pkg in packages) {
                     if (opened) break
-                    for (url in listOf(TikTokWebFragment.LIVE_URL, TikTokWebFragment.LOGIN_URL)) {
+                    for (url in liveUrls) {
                         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(pkg)
                         if (intent.resolveActivity(ctx.packageManager) != null) {
                             opened = runCatching { ctx.startActivity(intent) }.isSuccess
                             if (opened) break
                         }
                     }
-                    if (!opened) {
-                        val launch = ctx.packageManager.getLaunchIntentForPackage(pkg)
-                        if (launch != null) {
-                            opened = runCatching { ctx.startActivity(launch) }.isSuccess
-                        }
-                    }
                 }
                 if (!opened) {
                     Toast.makeText(ctx, "TikTok app not found on this phone", Toast.LENGTH_SHORT).show()
                 }
-            }) { Text("TikTok app sign-in") }
+            }) { Text("TikTok app LIVE") }
         }
+        Text(
+            "If TikTok still opens videos: tap + at the bottom, then LIVE. " +
+            "TikTok has no public Go LIVE link for other apps, so this is " +
+            "the closest direct route.",
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp)
+        )
         if (error != null) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

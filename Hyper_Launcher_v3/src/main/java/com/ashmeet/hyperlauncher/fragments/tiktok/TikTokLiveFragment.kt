@@ -74,6 +74,17 @@ private fun TikTokLiveScreen() {
             onClick = { openTikTokInApp(context, TikTokWebFragment.LOGIN_URL, "TikTok sign in", true) },
             modifier = Modifier.fillMaxWidth()
         ) { Text("Sign in to TikTok & Go LIVE") }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = { openTikTokAppLive(context) },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Open TikTok app LIVE") }
+        Text(
+            "Opens the TikTok app straight at LIVE (sign-in first if you are " +
+            "signed out) — not the video feed. If TikTok still shows videos, " +
+            "tap + at the bottom, then LIVE. TikTok has no public Go LIVE " +
+            "link for other apps, so this is the closest direct route."
+        )
         Spacer(Modifier.height(20.dp))
         Button(
             onClick = {
@@ -216,4 +227,34 @@ private fun openTikTokInApp(context: Context, url: String, title: String, goLive
             TikTokWebFragment.args(url, title, goLiveAfterLogin)
         )
     }.onFailure { Toast.makeText(context, "Could not open TikTok", Toast.LENGTH_SHORT).show() }
+}
+
+/**
+ * Opens the installed TikTok app at LIVE via package-pinned intents
+ * (PH trill -> global musically -> Lite), never a generic app launch,
+ * which lands on the For You video feed. TikTok publishes no Go LIVE
+ * deep link; tiktok.com/live pinned to the package is the closest
+ * supported route. Signed out, TikTok asks for sign-in first.
+ */
+private fun openTikTokAppLive(context: Context) {
+    val packages = listOf(
+        "com.ss.android.ugc.trill",
+        "com.zhiliaoapp.musically",
+        "com.zhiliaoapp.musically.go"
+    )
+    val urls = listOf(
+        TikTokWebFragment.LIVE_URL,
+        "https://livecenter.tiktok.com/",
+        "https://www.tiktok.com/tiktokstudio",
+        TikTokWebFragment.LOGIN_URL
+    )
+    for (pkg in packages) {
+        for (url in urls) {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(pkg)
+            if (intent.resolveActivity(context.packageManager) != null &&
+                runCatching { context.startActivity(intent) }.isSuccess
+            ) return
+        }
+    }
+    Toast.makeText(context, "TikTok app not found on this phone", Toast.LENGTH_SHORT).show()
 }
