@@ -64,6 +64,7 @@ import com.ashmeet.hyperlauncher.servers.ServerUtils
 import com.ashmeet.hyperlauncher.utils.horizon.HorizonUtils
 import com.ashmeet.hyperlauncher.utils.translation.translatedText
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 
@@ -143,6 +144,21 @@ fun PartneredServersScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     item(span = { GridItemSpan(maxLineSpan) }) { HotspotMultiplayerCard() }
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        MyServersCard(onJoin = { address ->
+                            val isHorizon = HorizonUtils.isHorizonInstance(
+                                selectedInstance?.versionId,
+                                selectedInstance?.selectedRuntime
+                            )
+                            if (isHorizon) {
+                                val instanceName = selectedInstance?.name ?: selectedInstance?.versionId ?: "Horizon Instance"
+                                HorizonUtils.launchHorizonQuickPlayServer(context, instanceName, address)
+                            } else {
+                                ExtraCore.setValue(ExtraConstants.QUICK_PLAY_SERVER, address)
+                                ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true)
+                            }
+                        })
+                    }
                     items(servers, key = { it.id }) { server ->
                         FeatherServerCard(
                             server = server,
@@ -382,6 +398,112 @@ fun HotspotMultiplayerCard() {
                     catch (_: Exception) { try { context.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) } catch (_: Exception) {} }
                 }) { Text("Hotspot Settings") }
             }
+        }
+    }
+}
+
+/** Validate "host" or "host:port". Returns normalized address or null. */
+fun parseServerAddress(input: String): String? {
+    val s = input.trim()
+    if (s.isEmpty() || s.contains(' ') || s.contains('/')) return null
+    val parts = s.split(":")
+    if (parts.size > 2) return null
+    val host = parts[0]
+    if (!host.matches(Regex("[A-Za-z0-9._-]+")) || host.startsWith(".") || host.endsWith(".")) return null
+    val port = if (parts.size == 2) parts[1].toIntOrNull() ?: return null else 25565
+    if (port !in 1..65535) return null
+    return "$host:$port"
+}
+
+suspend fun pingAddress(address: String): Long? = withContext(Dispatchers.IO) {
+    val parsed = parseServerAddress(address) ?: return@withContext null
+    val host = parsed.substringBefore(":")
+    val port = parsed.substringAfter(":").toInt()
+    val start = System.currentTimeMillis()
+    try {
+        java.net.Socket().use { it.connect(java.net.InetSocketAddress(host, port), 3000) }
+        System.currentTimeMillis() - start
+    } catch (_: Exception) { null }
+}
+
+@Composable
+fun MyServersCard(onJoin: (String) -> Unit) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("my_servers", Context.MODE_PRIVATE) }
+    var servers by remember {
+        mutableStateOf(
+            (prefs.getString("list", "") ?: "").split("\n").filter { it.isNotBlank() }
+                .mapNotNull { line ->
+                    val p = line.split("|", limit = 2)
+                    if (p.size == 2) p[0] to p[1] else null
+                }
+        )
+    }
+    var name by remember { mutableStateOf("") }
+    var address by remember { mutableStateOf("") }
+    var editing by remember { mutableStateOf(-1) }
+    var status by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+
+    fun save(list: List<Pair<String, String>>) {
+        servers = list
+        prefs.edit().putString("list", list.joinToString("\n") { "${it.first}|${it.second}" }).apply()
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("My Servers / Direct Connect", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            androidx.compose.material3.OutlinedTextField(
+                value = name, onValueChange = { name = it },
+                label = { Text("Server name") }, modifier = Modifier.fillMaxWidth(), singleLine = true
+            )
+            androidx.compose.material3.OutlinedTextField(
+                value = address, onValueChange = { address = it },
+                label = { Text("Address (example: play.example.com or 192.168.1.5:25565)") },
+                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                isError = address.isNotBlank() && parseServerAddress(address) == null
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    val parsed = parseServerAddress(address)
+                    if (parsed == null) {
+                        Toast.makeText(context, "Invalid address. Use host or host:port", Toast.LENGTH_SHORT).show()
+                    } else {
+                        val entry = (name.ifBlank { parsed }) to parsed
+                        save(if (editing >= 0) servers.toMutableList().also { it[editing] = entry } else servers + entry)
+                        name = ""; address = ""; editing = -1
+                    }
+                }) { Text(if (editing >= 0) "Save" else "Add Server") }
+                OutlinedButton(onClick = {
+                    val parsed = parseServerAddress(address)
+                    if (parsed == null) Toast.makeText(context, "Invalid address", Toast.LENGTH_SHORT).show()
+                    else onJoin(parsed)
+                }) { Text("Direct Connect") }
+                if (editing >= 0) TextButton(onClick = { editing = -1; name = ""; address = "" }) { Text("Cancel") }
+            }
+            servers.forEachIndexed { index, (serverName, serverAddress) ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(serverName, fontWeight = FontWeight.Bold)
+                        Text(serverAddress + (status[serverAddress]?.let { "  •  $it" } ?: ""), style = MaterialTheme.typography.bodySmall)
+                    }
+                    Button(onClick = { onJoin(serverAddress) }) { Text("Join") }
+                    OutlinedButton(onClick = {
+                        status = status + (serverAddress to "pinging...")
+                        scope.launch {
+                            val ms = pingAddress(serverAddress)
+                            status = status + (serverAddress to if (ms != null) "online ${ms}ms" else "offline / no reply")
+                        }
+                    }) { Text("Ping") }
+                    TextButton(onClick = { editing = index; name = serverName; address = serverAddress }) { Text("Edit") }
+                    TextButton(onClick = { save(servers.filterIndexed { i, _ -> i != index }) }) { Text("Delete") }
+                }
+            }
+            if (servers.isEmpty()) Text("No saved servers yet. Add one above, or use Direct Connect.", style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
