@@ -63,14 +63,14 @@ private fun TikTokLiveScreen() {
         Text("TikTok LIVE", fontSize = 28.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
         Text(
-            "Tap the button below: TikTok will ask you to sign in first " +
-            "(if you are not signed in), then it goes straight to TikTok LIVE.\n\n" +
-            "RTMP server and stream key are not supported on mobile, so they are not used here. " +
-            "Your LIVE runs in the TikTok app."
+            "Tap the button below: the TikTok sign-in opens inside Hyper Launcher " +
+            "(not in your browser). After you sign in, it goes straight to TikTok LIVE " +
+            "inside the app.\n\n" +
+            "RTMP server and stream key are not supported on mobile, so they are not used here."
         )
         Spacer(Modifier.height(16.dp))
         Button(
-            onClick = { openTikTokLive(context) },
+            onClick = { openTikTokInApp(context, TikTokWebFragment.LOGIN_URL, "TikTok sign in", true) },
             modifier = Modifier.fillMaxWidth()
         ) { Text("Sign in to TikTok & Go LIVE") }
         Spacer(Modifier.height(20.dp))
@@ -83,7 +83,7 @@ private fun TikTokLiveScreen() {
         ) { Text(if (running) "Stop background service" else "Start background service") }
         Spacer(Modifier.height(12.dp))
         OutlinedButton(
-            onClick = { openTikTokLive(context) },
+            onClick = { openTikTokInApp(context, TikTokWebFragment.LIVE_URL, "TikTok LIVE", false) },
             modifier = Modifier.fillMaxWidth()
         ) { Text("Open TikTok LIVE") }
         Spacer(Modifier.height(24.dp))
@@ -136,13 +136,9 @@ private fun TikTokLiveScreen() {
             "in TikTok LIVE settings if available."
         )
         Spacer(Modifier.height(12.dp))
-        fun openUrl(url: String) {
-            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-                .onFailure { Toast.makeText(context, "Could not open link", Toast.LENGTH_SHORT).show() }
-        }
-        OutlinedButton(onClick = { openUrl("https://www.tiktok.com/tiktokstudio") }, modifier = Modifier.fillMaxWidth()) { Text("Open TikTok Studio") }
+        OutlinedButton(onClick = { openTikTokInApp(context, "https://www.tiktok.com/tiktokstudio", "TikTok Studio", false) }, modifier = Modifier.fillMaxWidth()) { Text("Open TikTok Studio") }
         Spacer(Modifier.height(8.dp))
-        OutlinedButton(onClick = { openUrl("https://www.tiktok.com/live") }, modifier = Modifier.fillMaxWidth()) { Text("Open LIVE Center") }
+        OutlinedButton(onClick = { openTikTokInApp(context, "https://www.tiktok.com/live", "LIVE Center", false) }, modifier = Modifier.fillMaxWidth()) { Text("Open LIVE Center") }
         Spacer(Modifier.height(8.dp))
         OutlinedButton(onClick = {
             runCatching {
@@ -189,19 +185,18 @@ private fun TikTokLiveScreen() {
 
 
 /**
- * Sign-in -> LIVE flow: open TikTok LIVE in the TikTok app when installed.
- * TikTok itself requires sign-in before LIVE, so a signed-out user lands on
- * the TikTok sign-in screen and continues to LIVE after signing in.
- * Falls back to tiktok.com/live (web sign-in, then LIVE) without the app.
+ * Opens TikTok inside Hyper Launcher (embedded WebView), never the external
+ * browser: sign-in first, then automatically TikTok LIVE after sign-in.
  */
-private fun openTikTokLive(context: Context) {
-    val liveUri = Uri.parse("https://www.tiktok.com/live")
-    val appIntent = Intent(Intent.ACTION_VIEW, liveUri).apply {
-        setPackage("com.zhiliaoapp.musically")
-    }
-    val opened = runCatching { context.startActivity(appIntent) }.isSuccess
-    if (!opened) {
-        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, liveUri)) }
-            .onFailure { Toast.makeText(context, "Could not open TikTok", Toast.LENGTH_SHORT).show() }
-    }
+private fun openTikTokInApp(context: Context, url: String, title: String, goLiveAfterLogin: Boolean) {
+    runCatching {
+        val activity = context as? FragmentActivity
+            ?: throw IllegalStateException("No activity")
+        HyperUtils.swapFragment(
+            activity,
+            TikTokWebFragment::class.java,
+            TikTokWebFragment.TAG,
+            TikTokWebFragment.args(url, title, goLiveAfterLogin)
+        )
+    }.onFailure { Toast.makeText(context, "Could not open TikTok", Toast.LENGTH_SHORT).show() }
 }
