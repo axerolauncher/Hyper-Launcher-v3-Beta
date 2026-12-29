@@ -204,7 +204,23 @@ object JavaRuntimeUtil {
         checkInternalRuntime(assetManager, InternalRuntime.JRE_25)
     }
 
-    private enum class InternalRuntime(val majorVersion: Int, val runtimeName: String, val path: String) {
+    /** Downloadable internal runtimes shown in the runtime list even before install. */
+    @JvmStatic
+    fun downloadableRuntimeNames(): List<String> = InternalRuntime.entries.map { it.runtimeName }
+
+    @JvmStatic
+    fun isDownloadableRuntime(name: String): Boolean =
+        InternalRuntime.entries.any { it.runtimeName == name }
+
+    /** Download + install an internal runtime (17/21/25) by name, e.g. "Internal-25". */
+    @JvmStatic
+    @Throws(IOException::class, RuntimeSelectionException::class)
+    fun ensureInternalRuntime(assetManager: AssetManager, name: String) {
+        val runtime = InternalRuntime.entries.find { it.runtimeName == name } ?: return
+        checkInternalRuntime(assetManager, runtime)
+    }
+
+    enum class InternalRuntime(val majorVersion: Int, val runtimeName: String, val path: String) {
         JRE_17(17, "Internal-17", "components/jre-new"),
         JRE_21(21, "Internal-21", "components/jre-21"),
         JRE_25(25, "Internal-25", "components/jre-25");

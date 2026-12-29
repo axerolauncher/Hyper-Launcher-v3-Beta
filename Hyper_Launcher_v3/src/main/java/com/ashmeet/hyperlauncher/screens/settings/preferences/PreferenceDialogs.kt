@@ -188,7 +188,7 @@ fun RuntimeSelectionDialog(
                                     )
                                 } else {
                                     Text(
-                                        text = translatedText(stringResource(R.string.multirt_runtime_corrupt)),
+                                        text = if (runtime.name.startsWith("Internal-")) "Not installed - tap to download" else translatedText(stringResource(R.string.multirt_runtime_corrupt)),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.error
                                     )

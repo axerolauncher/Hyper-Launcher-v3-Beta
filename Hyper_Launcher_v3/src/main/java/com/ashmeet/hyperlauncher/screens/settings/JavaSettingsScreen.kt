@@ -35,6 +35,18 @@ import net.ashmeet.hyperlauncher.R
 import com.ashmeet.hyperlauncher.runtime.RuntimeUtils
 import com.ashmeet.hyperlauncher.runtime.Runtime
 import com.ashmeet.hyperlauncher.screens.settings.preferences.LauncherPreferences
+import com.ashmeet.hyperlauncher.utils.JavaRuntimeUtil
+import android.widget.Toast
+
+
+private fun runtimeListWithDownloadable(): List<Runtime> {
+    val installed = RuntimeUtils.getRuntimes()
+    val installedNames = installed.map { it.name }.toSet()
+    val downloadable = JavaRuntimeUtil.downloadableRuntimeNames()
+        .filter { it !in installedNames }
+        .map { Runtime(it) }
+    return listOf(Runtime("auto")) + installed + downloadable
+}
 
 @SuppressLint("LocalContextGetResourceValueCall")
 @Composable
@@ -50,7 +62,7 @@ fun JavaSettingsScreen(
     var defaultRuntimeName by remember { mutableStateOf(LauncherPreferences.PREF_DEFAULT_RUNTIME ?: "") }
     var javaArgs by remember { mutableStateOf(LauncherPreferences.PREF_CUSTOM_JAVA_ARGS ?: "") }
 
-    var runtimes by remember { mutableStateOf(listOf(Runtime("auto")) + RuntimeUtils.getRuntimes()) }
+    var runtimes by remember { mutableStateOf(runtimeListWithDownloadable()) }
     var showRuntimeDialog by remember { mutableStateOf(false) }
     var isDeletingRuntimes by remember { mutableStateOf(false) }
     var showJavaArgsDialog by remember { mutableStateOf(false) }
@@ -133,6 +145,22 @@ fun JavaSettingsScreen(
             selectedRuntimeName = defaultRuntimeName,
             isDeleting = isDeletingRuntimes,
             onRuntimeSelected = { runtime ->
+                if (runtime.versionString == null && JavaRuntimeUtil.isDownloadableRuntime(runtime.name)) {
+                    Toast.makeText(context, "Downloading " + runtime.name + "...", Toast.LENGTH_LONG).show()
+                    Thread {
+                        try {
+                            JavaRuntimeUtil.ensureInternalRuntime(context.assets, runtime.name)
+                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                runtimes = runtimeListWithDownloadable()
+                                Toast.makeText(context, runtime.name + " installed", Toast.LENGTH_LONG).show()
+                            }
+                        } catch (e: Exception) {
+                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                Toast.makeText(context, "Runtime download failed: " + e.message, Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }.start()
+                }
                 defaultRuntimeName = runtime.name
                 LauncherPreferences.prefs.edit { putString("defaultRuntime", runtime.name) }
                 LauncherPreferences.loadPreferences(context)
@@ -143,13 +171,13 @@ fun JavaSettingsScreen(
                     errorDialogMessage = context.getString(R.string.multirt_config_removeerror_last)
                 } else {
                     onDeleteRuntime(runtime) {
-                        runtimes = listOf(Runtime("auto")) + RuntimeUtils.getRuntimes()
+                        runtimes = runtimeListWithDownloadable()
                     }
                 }
             },
             onAddRuntime = {
                 onAddRuntime()
-                runtimes = listOf(Runtime("auto")) + RuntimeUtils.getRuntimes()
+                runtimes = runtimeListWithDownloadable()
             },
             onToggleDeleteMode = { isDeletingRuntimes = !isDeletingRuntimes },
             onDismiss = {
