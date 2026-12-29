@@ -188,17 +188,35 @@ private fun TikTokWebScreen(
         ) {
             Text("Blank page? Sign in with the TikTok app:", modifier = Modifier.weight(1f))
             OutlinedButton(onClick = {
-                val live = Intent(Intent.ACTION_VIEW, Uri.parse(TikTokWebFragment.LIVE_URL))
-                    .setPackage("com.zhiliaoapp.musically")
-                val login = Intent(Intent.ACTION_VIEW, Uri.parse(TikTokWebFragment.LOGIN_URL))
-                    .setPackage("com.zhiliaoapp.musically")
-                runCatching { ctx.startActivity(login) }
-                    .onFailure {
-                        runCatching { ctx.startActivity(live) }
-                            .onFailure {
-                                Toast.makeText(ctx, "TikTok app not installed", Toast.LENGTH_SHORT).show()
-                            }
+                // TikTok package differs by region: PH/Asia = trill,
+                // global = musically, Lite = musically.go. Try every
+                // installed variant (declared in manifest <queries> for
+                // Android 11+ package visibility) before saying missing.
+                val packages = listOf(
+                    "com.ss.android.ugc.trill",
+                    "com.zhiliaoapp.musically",
+                    "com.zhiliaoapp.musically.go"
+                )
+                var opened = false
+                for (pkg in packages) {
+                    if (opened) break
+                    for (url in listOf(TikTokWebFragment.LIVE_URL, TikTokWebFragment.LOGIN_URL)) {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(pkg)
+                        if (intent.resolveActivity(ctx.packageManager) != null) {
+                            opened = runCatching { ctx.startActivity(intent) }.isSuccess
+                            if (opened) break
+                        }
                     }
+                    if (!opened) {
+                        val launch = ctx.packageManager.getLaunchIntentForPackage(pkg)
+                        if (launch != null) {
+                            opened = runCatching { ctx.startActivity(launch) }.isSuccess
+                        }
+                    }
+                }
+                if (!opened) {
+                    Toast.makeText(ctx, "TikTok app not found on this phone", Toast.LENGTH_SHORT).show()
+                }
             }) { Text("TikTok app sign-in") }
         }
         if (error != null) {
