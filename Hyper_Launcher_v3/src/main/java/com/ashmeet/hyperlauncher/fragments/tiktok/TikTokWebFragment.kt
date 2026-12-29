@@ -47,7 +47,7 @@ import com.ashmeet.hyperlauncher.theme.PojavTheme
  * keeps the session cookies inside the app, and once sign-in succeeds it
  * automatically continues to TikTok LIVE in the same WebView.
  *
- * Security: only https://*.tiktok.com URLs are allowed to load; every other
+ * Security: only https tiktok.com URLs are allowed to load; every other
  * navigation is blocked. The app never reads, stores, or logs the password —
  * credentials are typed only into TikTok's own page.
  */
