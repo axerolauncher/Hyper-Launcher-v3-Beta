@@ -136,7 +136,21 @@ open class HyperActivity : com.google.androidgamesdk.GameActivity(),
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-
+        // Crash log Stephen can send back: Downloads/HyperCrash.txt
+        val prevHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching {
+                val dir = android.os.Environment.getExternalStoragePublicDirectory(
+                    android.os.Environment.DIRECTORY_DOWNLOADS
+                )
+                java.io.File(dir, "HyperCrash.txt").writeText(
+                    "Hyper Launcher v3 Beta crash\n${java.util.Date()}\n" +
+                        "Thread: ${thread.name}\n" +
+                        android.util.Log.getStackTraceString(error)
+                )
+            }
+            prevHandler?.uncaughtException(thread, error)
+        }
         try {
             HorizonEnvironment.apply(this, intent)
             loadGame(this)
@@ -424,7 +438,9 @@ open class HyperActivity : com.google.androidgamesdk.GameActivity(),
             setOwners(this)
         }
         createOverlay()
-        com.ashmeet.hyperlauncher.tiktok.TikTokLiveBubble.attach(this)
+        // Bubble must never crash the Rust game.
+        runCatching { com.ashmeet.hyperlauncher.tiktok.TikTokLiveBubble.attach(this) }
+            .onFailure { Log.e(TAG, "TikTok bubble attach failed", it) }
         showMainContent()
         setControlEditListener(layout)
         setInsetsListener()
