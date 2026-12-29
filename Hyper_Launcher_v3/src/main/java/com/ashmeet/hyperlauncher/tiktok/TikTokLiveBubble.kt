@@ -125,6 +125,42 @@ object TikTokLiveBubble {
             }
             addView(hint)
 
+            // FPS / RAM counter (Low-End Mode): counts rendered frames of
+            // this overlay via Choreographer, refreshed once per second.
+            val counter = TextView(activity).apply {
+                text = "FPS -- · RAM --"
+                setTextColor(Color.LTGRAY)
+                textSize = 11f
+            }
+            addView(counter)
+            var frames = 0
+            var lastNs = 0L
+            val frameCallback = object : android.view.Choreographer.FrameCallback {
+                override fun doFrame(frameTimeNanos: Long) {
+                    frames++
+                    if (lastNs == 0L) lastNs = frameTimeNanos
+                    val elapsed = frameTimeNanos - lastNs
+                    if (elapsed >= 1_000_000_000L) {
+                        val fps = (frames * 1_000_000_000L / elapsed).toInt()
+                        val (freeMb, totalMb) = LowEndPreset.ramMb(activity)
+                        counter.text = "FPS " + fps + " · RAM free " + freeMb + "/" + totalMb + " MB"
+                        frames = 0
+                        lastNs = frameTimeNanos
+                    }
+                    if (counter.isAttachedToWindow) {
+                        android.view.Choreographer.getInstance().postFrameCallback(this)
+                    }
+                }
+            }
+            counter.addOnAttachStateChangeListener(object : android.view.View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: android.view.View) {
+                    android.view.Choreographer.getInstance().postFrameCallback(frameCallback)
+                }
+                override fun onViewDetachedFromWindow(v: android.view.View) {
+                    android.view.Choreographer.getInstance().removeFrameCallback(frameCallback)
+                }
+            })
+
             // Buttons row: mute + stop.
             val row = LinearLayout(activity).apply { orientation = HORIZONTAL }
             muteButton = smallButton(if (store.getBoolean(KEY_MUTED, false)) "Unmute" else "Mute") {

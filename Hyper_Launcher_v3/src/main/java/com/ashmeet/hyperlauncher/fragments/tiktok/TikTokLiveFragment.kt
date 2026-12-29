@@ -43,6 +43,7 @@ import com.ashmeet.hyperlauncher.utils.HyperUtils
 import com.ashmeet.hyperlauncher.theme.PojavTheme
 import com.ashmeet.hyperlauncher.tiktok.TikTokLiveBubble
 import com.ashmeet.hyperlauncher.tiktok.TikTokLiveService
+import com.ashmeet.hyperlauncher.tiktok.LowEndPreset
 
 class TikTokLiveFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -86,6 +87,22 @@ private fun TikTokLiveScreen() {
             onClick = { openTikTokInApp(context, TikTokWebFragment.LIVE_URL, "TikTok LIVE", false) },
             modifier = Modifier.fillMaxWidth()
         ) { Text("Open TikTok LIVE") }
+        Spacer(Modifier.height(24.dp))
+        Text("Low-End Mode — 50 FPS target while LIVE", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text(
+            "One tap for Redmi A2+: render distance 4, fast graphics, minimal particles, " +
+            "entity distance low, FPS cap 60, render scale 75%, RAM 1024 MB, LIVE quality " +
+            "720p30, FPS/RAM counter in the bubble. 50 FPS while live is the target, not a " +
+            "guarantee — the GPU and live encoder share the same chip, so busy scenes dip lower."
+        )
+        Spacer(Modifier.height(8.dp))
+        Button(
+            onClick = {
+                val msg = LowEndPreset.apply(context)
+                Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Apply Low-End Mode") }
         Spacer(Modifier.height(24.dp))
         Text("In-game LIVE bubble", fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Text(
