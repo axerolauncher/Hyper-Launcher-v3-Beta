@@ -1,7 +1,5 @@
 package com.ashmeet.hyperlauncher.fragments.tiktok
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -38,7 +36,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import com.ashmeet.hyperlauncher.fragments.recorder.RecordingsGalleryFragment
@@ -66,12 +63,16 @@ private fun TikTokLiveScreen() {
         Text("TikTok LIVE", fontSize = 28.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
         Text(
-            "1. Open TikTok and start your LIVE (mobile gaming / screen share if your account has it).\n" +
-            "2. Come back here, tap Start background service so the launcher stays ready.\n" +
-            "3. Launch your game and play.\n\n" +
-            "Note: this launcher has no RTMP encoder yet. Streaming runs in the TikTok app, " +
-            "or TikTok LIVE Studio / OBS on a PC with your stream key. Never share your stream key."
+            "Tap the button below: TikTok will ask you to sign in first " +
+            "(if you are not signed in), then it goes straight to TikTok LIVE.\n\n" +
+            "RTMP server and stream key are not supported on mobile, so they are not used here. " +
+            "Your LIVE runs in the TikTok app."
         )
+        Spacer(Modifier.height(16.dp))
+        Button(
+            onClick = { openTikTokLive(context) },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Sign in to TikTok & Go LIVE") }
         Spacer(Modifier.height(20.dp))
         Button(
             onClick = {
@@ -82,18 +83,9 @@ private fun TikTokLiveScreen() {
         ) { Text(if (running) "Stop background service" else "Start background service") }
         Spacer(Modifier.height(12.dp))
         OutlinedButton(
-            onClick = {
-                runCatching {
-                    val launch = context.packageManager.getLaunchIntentForPackage("com.zhiliaoapp.musically")
-                    if (launch != null) context.startActivity(launch)
-                    else {
-                        Toast.makeText(context, "TikTok app not found, opening website", Toast.LENGTH_SHORT).show()
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.tiktok.com/live")))
-                    }
-                }.onFailure { Toast.makeText(context, "Could not open TikTok", Toast.LENGTH_SHORT).show() }
-            },
+            onClick = { openTikTokLive(context) },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Open TikTok") }
+        ) { Text("Open TikTok LIVE") }
         Spacer(Modifier.height(24.dp))
         Text("In-game LIVE bubble", fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Text(
@@ -139,12 +131,9 @@ private fun TikTokLiveScreen() {
         Text(
             "Eligibility: TikTok LIVE usually needs 1,000 followers and age 18+ " +
             "(rules vary by country). Check your account in TikTok Studio / LIVE Center.\n\n" +
-            "LIVE Studio / OBS steps:\n" +
-            "1. Open LIVE Center and generate your stream key.\n" +
-            "2. Paste the RTMP server URL and stream key below (kept in memory only, never saved).\n" +
-            "3. In LIVE Studio or OBS, add a custom RTMP stream with the same server + key.\n" +
-            "4. Use the 720p30 low-end preset, start streaming, then launch your game.\n" +
-            "Never share your stream key with anyone."
+            "On mobile there is no RTMP server or stream key: sign in to TikTok " +
+            "and start your LIVE in the TikTok app. Use the 720p30 low-end preset " +
+            "in TikTok LIVE settings if available."
         )
         Spacer(Modifier.height(12.dp))
         fun openUrl(url: String) {
@@ -183,34 +172,6 @@ private fun TikTokLiveScreen() {
                 }, modifier = Modifier.weight(1f).padding(horizontal = 4.dp)) { Text(q) }
             }
         }
-        Spacer(Modifier.height(16.dp))
-        // RTMP fields: in-memory only, never saved/logged/sent
-        var rtmpServer by remember { mutableStateOf("") }
-        OutlinedTextField(value = rtmpServer, onValueChange = { rtmpServer = it },
-            label = { Text("RTMP server URL (not saved)") },
-            visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-        Spacer(Modifier.height(8.dp))
-        var streamKey by remember { mutableStateOf("") }
-        OutlinedTextField(value = streamKey, onValueChange = { streamKey = it },
-            label = { Text("Stream key (not saved, never share)") },
-            visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-        Spacer(Modifier.height(8.dp))
-        Row {
-            OutlinedButton(onClick = {
-                runCatching {
-                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText("rtmp", rtmpServer))
-                    Toast.makeText(context, "RTMP server copied", Toast.LENGTH_SHORT).show()
-                }
-            }, modifier = Modifier.weight(1f).padding(end = 4.dp)) { Text("Copy server") }
-            OutlinedButton(onClick = {
-                runCatching {
-                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText("key", streamKey))
-                    Toast.makeText(context, "Stream key copied", Toast.LENGTH_SHORT).show()
-                }
-            }, modifier = Modifier.weight(1f).padding(start = 4.dp)) { Text("Copy key") }
-        }
         Spacer(Modifier.height(12.dp))
         OutlinedButton(
             onClick = {
@@ -223,5 +184,24 @@ private fun TikTokLiveScreen() {
             },
             modifier = Modifier.fillMaxWidth()
         ) { Text("Allow background (battery settings)") }
+    }
+}
+
+
+/**
+ * Sign-in -> LIVE flow: open TikTok LIVE in the TikTok app when installed.
+ * TikTok itself requires sign-in before LIVE, so a signed-out user lands on
+ * the TikTok sign-in screen and continues to LIVE after signing in.
+ * Falls back to tiktok.com/live (web sign-in, then LIVE) without the app.
+ */
+private fun openTikTokLive(context: Context) {
+    val liveUri = Uri.parse("https://www.tiktok.com/live")
+    val appIntent = Intent(Intent.ACTION_VIEW, liveUri).apply {
+        setPackage("com.zhiliaoapp.musically")
+    }
+    val opened = runCatching { context.startActivity(appIntent) }.isSuccess
+    if (!opened) {
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, liveUri)) }
+            .onFailure { Toast.makeText(context, "Could not open TikTok", Toast.LENGTH_SHORT).show() }
     }
 }
